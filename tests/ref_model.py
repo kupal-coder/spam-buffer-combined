@@ -132,10 +132,12 @@ def main() -> int:
         print(f"missing {BIN}; build with cmake first", file=sys.stderr)
         return 2
 
+    seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 100
+    steps = int(sys.argv[2]) if len(sys.argv) > 2 else 120
     total = mismatches = 0
-    for seed in range(1, 101):
+    for seed in range(1, seeds + 1):
         out = subprocess.run(
-            [str(BIN), "--trace", str(seed), "120"],
+            [str(BIN), "--trace", str(seed), str(steps)],
             capture_output=True, text=True, check=True,
         ).stdout.strip().splitlines()
         lane = Lane()
