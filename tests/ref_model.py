@@ -133,9 +133,9 @@ def main() -> int:
         return 2
 
     total = mismatches = 0
-    for seed in range(1, 41):
+    for seed in range(1, 101):
         out = subprocess.run(
-            [str(BIN), "--trace", str(seed), "60"],
+            [str(BIN), "--trace", str(seed), "120"],
             capture_output=True, text=True, check=True,
         ).stdout.strip().splitlines()
         lane = Lane()

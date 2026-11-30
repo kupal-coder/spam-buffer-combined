@@ -4,6 +4,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 
+#include <cmath>
+
 #include "engine.hpp"
 
 using namespace geode::prelude;
@@ -35,6 +37,18 @@ std::uint64_t& step_counter() {
 	return step;
 }
 
+// Straight-flight y estimate: GD exposes no corridor center in game state,
+// so track the player's y with a slow EMA while velocity is near zero and
+// freeze it while maneuvering. Re-seeded on death and on the first step of
+// an attempt so the estimate cannot carry stale values across attempts.
+float& corridor_estimate() {
+	static float y = 0.f;
+	return y;
+}
+
+constexpr float kDriftV = 0.5f;
+constexpr float kEmaWeight = 0.1f;
+
 } // namespace
 
 // Combined lane runs once per physics step from the shared base layer.
@@ -45,8 +59,10 @@ class $modify(SBCombinedBase, GJBaseGameLayer) {
 		if (m_gameState.m_isDead) {
 			step_counter() = 0;
 			lane().reset();
+			corridor_estimate() = m_player1->getPositionY();
 			return;
 		}
+		const bool first_step = step_counter() == 0;
 		++step_counter();
 
 		const sb::Cfg cfg = load_cfg();
@@ -54,23 +70,31 @@ class $modify(SBCombinedBase, GJBaseGameLayer) {
 		PlayerObject* p1 = m_player1;
 		view.mode = m_gameState.m_currentMode == GJGameMode::Wave ? sb::Mode::Wave : sb::Mode::Ship;
 		view.player_y = p1->getPositionY();
-		view.corridor_center = p1->getPositionY(); // refined by trajectory pass in later revisions
 		view.vy = p1->m_yVelocity;
 		view.on_ground = p1->m_isOnGround;
+		float& corr = corridor_estimate();
+		if (first_step) {
+			corr = view.player_y;
+		} else if (std::fabs(view.vy) <= kDriftV) {
+			corr += kEmaWeight * (view.player_y - corr);
+		}
+		view.corridor_center = corr;
 
 		// Nearest unactivated orb/pad becomes the single candidate; tta is
 		// approximated from x distance over x speed. The pure core owns all
-		// decisions from here.
+		// decisions from here. Skipped entirely when orb buffering is off.
 		GameObject* nearest = nullptr;
 		float best_dx = 1e9f;
-		for (auto* obj : CCArrayExt<GameObject*>(m_objects)) {
-			if (obj->m_hasBeenActivated || !obj->m_isOrbLike) {
-				continue;
-			}
-			const float dx = obj->getPositionX() - p1->getPositionX();
-			if (dx >= 0.f && dx < best_dx) {
-				best_dx = dx;
-				nearest = obj;
+		if (cfg.orb_enabled) {
+			for (auto* obj : CCArrayExt<GameObject*>(m_objects)) {
+				if (obj->m_hasBeenActivated || !obj->m_isOrbLike) {
+					continue;
+				}
+				const float dx = obj->getPositionX() - p1->getPositionX();
+				if (dx >= 0.f && dx < best_dx) {
+					best_dx = dx;
+					nearest = obj;
+				}
 			}
 		}
 		if (nearest) {
