@@ -7,7 +7,7 @@
 	"id": "c5least.spam-buffer-combined",
 	"name": "Spam Buffer Combined",
 	"version": "v0.1.0-alpha",
-	"developer": "reconstructed from c5least.spam-buffer v1.0.1-beta static analysis",
+	"developer": "percjue",
 	"description": "Combined Wave-spam + Ship stabilization with Orb buffering and rescue in one input lane",
 	"settings": {
 		"wave-enabled": { "type": "bool", "default": true, "name": "Wave spam", "description": "Straight-line spam: keeps the line" },
