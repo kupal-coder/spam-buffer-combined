@@ -19,6 +19,7 @@ constexpr float kTopY = 210.f;
 constexpr float kRowStep = 26.f;
 constexpr float kLabelScale = 0.45f;
 constexpr int kHudZOrder = 1000;
+constexpr int kMenuTag = 0x53424D4C; // 'SBML', scene-child lookup key
 
 sb::Cfg current_cfg() {
 	sb::Cfg c;
@@ -79,7 +80,7 @@ private:
 			label->setScale(kLabelScale);
 			auto* button = cocos2d::CCMenuItemSpriteExtra::create(
 				label, this, menu_selector(SBMenuLayer::on_toggle));
-			button->setTag(static_cast<int>(item.id));
+			button->setTag(static_cast<int>(item.id) + 1); // 0 is the container tag
 			button->setPosition({kLeftX, y});
 			m_menu->addChild(button);
 			y -= kRowStep;
@@ -113,9 +114,10 @@ private:
 	cocos2d::CCLabelBMFont* m_status = nullptr;
 };
 
-SBMenuLayer*& hud_layer() {
-	static SBMenuLayer* layer = nullptr;
-	return layer;
+// The scene owns and destroys the overlay on scene changes, so the layer is
+// always looked up from the live scene instead of cached in a static pointer.
+SBMenuLayer* find_hud_layer(cocos2d::CCScene* scene) {
+	return static_cast<SBMenuLayer*>(scene->getChildByTag(kMenuTag));
 }
 
 } // namespace
@@ -126,24 +128,23 @@ class $modify(SBMenuBase, GJBaseGameLayer) {
 	void postUpdate(float dt) {
 		SBMenuBase::postUpdate(dt);
 
-		SBMenuLayer*& layer = hud_layer();
-		if (!Mod::get()->getSettingValue<bool>("hud-enabled")) {
-			if (layer) {
-				layer->removeFromParent();
-				layer = nullptr;
-			}
-			return;
-		}
-
 		auto* scene = cocos2d::CCScene::get();
 		if (!scene) {
 			return;
 		}
-		if (!layer || !layer->getParent()) {
+		SBMenuLayer* layer = find_hud_layer(scene);
+		if (!Mod::get()->getSettingValue<bool>("hud-enabled")) {
+			if (layer) {
+				layer->removeFromParent();
+			}
+			return;
+		}
+		if (!layer) {
 			layer = SBMenuLayer::create();
 			if (!layer) {
 				return;
 			}
+			layer->setTag(kMenuTag);
 			scene->addChild(layer, kHudZOrder);
 		}
 		layer->refresh();
