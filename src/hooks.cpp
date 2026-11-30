@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "engine.hpp"
+#include "menu_model.hpp"
 
 using namespace geode::prelude;
 
@@ -24,6 +25,7 @@ sb::Cfg load_cfg() {
 	c.orb_enabled = mod->getSettingValue<bool>("orb-enabled");
 	c.orb_delay = static_cast<int>(mod->getSettingValue<int64_t>("orb-delay"));
 	c.orb_lookahead = static_cast<int>(mod->getSettingValue<int64_t>("orb-lookahead"));
+	c.hud_enabled = mod->getSettingValue<bool>("hud-enabled");
 	return c;
 }
 
@@ -106,6 +108,21 @@ class $modify(SBCombinedBase, GJBaseGameLayer) {
 		}
 
 		const sb::Decision d = lane().on_step(step_counter(), view, cfg);
+
+		sb::HudSnapshot& snap = sb::hud_snapshot();
+		snap.mode = view.mode;
+		snap.holding = d.hold;
+		snap.reason = d.reason;
+		if (!view.orbs.empty()) {
+			snap.orb_present = true;
+			snap.orb_tta = view.orbs.front().tta;
+			snap.orb_ring = view.orbs.front().ring;
+		} else {
+			snap.orb_present = false;
+			snap.orb_tta = -2;
+			snap.orb_ring = false;
+		}
+
 		if (d.reason == std::string_view("idle")) {
 			return;
 		}

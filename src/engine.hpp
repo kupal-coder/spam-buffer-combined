@@ -25,6 +25,8 @@ struct Cfg {
 	bool orb_enabled = true;
 	int orb_delay = 0;       // click this many frames before tta hits 0 (0-10)
 	int orb_lookahead = 4;   // consider orbs within this many frames (0-10)
+
+	bool hud_enabled = true; // menu/HUD overlay visibility
 };
 
 // One orb opportunity relative to the player at the current step.
