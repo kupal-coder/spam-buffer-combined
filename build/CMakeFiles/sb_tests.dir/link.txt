@@ -1,1 +1,0 @@
-/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/sb_tests.dir/link.d CMakeFiles/sb_tests.dir/tests/test_engine.cpp.o -o sb_tests  libsb_core.a
