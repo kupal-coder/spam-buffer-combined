@@ -170,6 +170,30 @@ void test_disabled_modes_idle() {
 	CHECK(!s.hold && std::strcmp(s.reason, "idle") == 0);
 }
 
+void test_per_feature_disable() {
+	Cfg wave_only;
+	wave_only.ship_enabled = false;
+	wave_only.orb_enabled = false;
+	InputLane lane1;
+	// Ship mode disabled while wave mode is on: the ship branch goes idle.
+	const Decision w = step(lane1, 1, Mode::Ship, 0.f, 0.f, 0.f, {}, wave_only);
+	CHECK(!w.hold && std::strcmp(w.reason, "idle") == 0);
+
+	Cfg ship_only;
+	ship_only.wave_enabled = false;
+	ship_only.orb_enabled = false;
+	InputLane lane2;
+	const Decision s = step(lane2, 1, Mode::Ship, 0.f, 0.f, -3.f, {}, ship_only);
+	CHECK(s.hold && std::strcmp(s.reason, "ship") == 0);
+
+	Cfg no_orb;
+	no_orb.orb_enabled = false;
+	InputLane lane3;
+	// Orb feature off: present orb is ignored, the mode branch decides instead.
+	const Decision d = step(lane3, 1, Mode::Wave, 0.f, 0.f, 0.f, {{0.f, 0, true}}, no_orb);
+	CHECK(d.hold && std::strcmp(d.reason, "wave") == 0);
+}
+
 void test_reset() {
 	Cfg c;
 	InputLane lane;
@@ -242,6 +266,7 @@ int main(int argc, char** argv) {
 	test_ship_stabilization();
 	test_ship_delay_respects_gap();
 	test_disabled_modes_idle();
+	test_per_feature_disable();
 	test_reset();
 
 	std::printf("%d checks, %d failures\n", checks, failures);
