@@ -3,7 +3,7 @@
 // fed by sb::hud_snapshot(). Requires the Geode SDK to compile (not built
 // by the off-platform test targets).
 #include <Geode/Geode.hpp>
-#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 
 #include <string>
@@ -93,7 +93,7 @@ private:
 			auto* label = cocos2d::CCLabelBMFont::create(text.c_str(), "chatFont.fnt");
 			label->setAnchorPoint({0.f, 0.5f});
 			label->setScale(kLabelScale);
-			auto* button = cocos2d::CCMenuItemSpriteExtra::create(
+			auto* button = CCMenuItemSpriteExtra::create(
 				label, this, menu_selector(SBMenuLayer::on_toggle));
 			button->setTag(static_cast<int>(item.id) + 1); // 0 is the container tag
 			button->setPosition({kLeftX, y});
@@ -125,10 +125,9 @@ SBMenuLayer* find_hud_layer(cocos2d::CCScene* scene) {
 
 // Menu lifecycle: attach to the running scene while hud-enabled is on,
 // detach when off, refresh the status text each physics step.
-// (postUpdate is inline in 2.2091 bindings and cannot be hooked.)
-class $modify(SBMenuBase, GJBaseGameLayer) {
-	void step(float dt) {
-		GJBaseGameLayer::step(dt);
+class $modify(SBMenuBase, PlayLayer) {
+	void postUpdate(float dt) {
+		PlayLayer::postUpdate(dt);
 
 		auto* scene = cocos2d::CCScene::get();
 		if (!scene) {

@@ -2,7 +2,7 @@
 // sb::Decision as real clicks. Requires the Geode SDK to compile (not built
 // by the off-platform test target).
 #include <Geode/Geode.hpp>
-#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/binding/PlayLayer.hpp>
 
 #include <algorithm>
@@ -85,15 +85,13 @@ bool is_orb_type(GameObjectType type) {
 
 } // namespace
 
-// Per-physics-step hook: GJBaseGameLayer::step is the physics tick.
-// (postUpdate is inline in 2.2091 bindings and cannot be hooked.)
-class $modify(SBCombinedBase, GJBaseGameLayer) {
-	void step(float dt) {
-		GJBaseGameLayer::step(dt);
+// Per-physics-step hook: PlayLayer::postUpdate runs once per physics tick.
+// (GJBaseGameLayer::postUpdate is inline in 2.2091 bindings and cannot be
+// hooked, and GJBaseGameLayer has no hookable step function.)
+class $modify(SBCombinedBase, PlayLayer) {
+	void postUpdate(float dt) {
+		PlayLayer::postUpdate(dt);
 
-		if (!geode::cast::typeinfo_cast<PlayLayer*>(this)) {
-			return;
-		}
 		PlayerObject* p1 = m_player1;
 		if (!p1) {
 			return;
