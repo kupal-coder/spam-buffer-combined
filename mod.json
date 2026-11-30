@@ -1,0 +1,24 @@
+{
+	"geode": "6.0.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091"
+	},
+	"id": "c5least.spam-buffer-combined",
+	"name": "Spam Buffer Combined",
+	"version": "v0.1.0-alpha",
+	"developer": "reconstructed from c5least.spam-buffer v1.0.1-beta static analysis",
+	"description": "Combined Wave-spam + Ship stabilization with Orb buffering and rescue in one input lane",
+	"settings": {
+		"wave-enabled": { "type": "bool", "default": true, "name": "Wave spam", "description": "Straight-line spam: keeps the line" },
+		"wave-delay": { "type": "int", "default": 0, "min": 0, "max": 10, "name": "Wave delay" },
+		"wave-look": { "type": "int", "default": 2, "min": 0, "max": 8, "name": "Wave lookahead" },
+		"ship-enabled": { "type": "bool", "default": true, "name": "Ship stabilize" },
+		"ship-delay": { "type": "int", "default": 2, "min": 0, "max": 12, "name": "Ship delay" },
+		"ship-look": { "type": "int", "default": 3, "min": 0, "max": 8, "name": "Ship lookahead" },
+		"orb-enabled": { "type": "bool", "default": true, "name": "Orb buffer + rescue" },
+		"orb-delay": { "type": "int", "default": 0, "min": 0, "max": 10, "name": "Orb delay" },
+		"orb-lookahead": { "type": "int", "default": 4, "min": 0, "max": 10, "name": "Orb lookahead" },
+		"hud-enabled": { "type": "bool", "default": true, "name": "HUD" }
+	}
+}

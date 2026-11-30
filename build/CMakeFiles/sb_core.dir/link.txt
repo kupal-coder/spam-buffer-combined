@@ -1,0 +1,2 @@
+/usr/bin/ar qc libsb_core.a CMakeFiles/sb_core.dir/src/engine.cpp.o
+/usr/bin/ranlib libsb_core.a

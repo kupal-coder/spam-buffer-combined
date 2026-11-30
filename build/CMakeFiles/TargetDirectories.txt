@@ -1,0 +1,5 @@
+/workspace/spam-buffer-combined/build/CMakeFiles/sb_core.dir
+/workspace/spam-buffer-combined/build/CMakeFiles/sb_tests.dir
+/workspace/spam-buffer-combined/build/CMakeFiles/test.dir
+/workspace/spam-buffer-combined/build/CMakeFiles/edit_cache.dir
+/workspace/spam-buffer-combined/build/CMakeFiles/rebuild_cache.dir
