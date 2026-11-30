@@ -13,7 +13,7 @@
 
 namespace sb {
 
-enum class ToggleId : std::uint8_t { Wave, Ship, Orb, Hud };
+enum class ToggleId : std::uint8_t { Wave, Ship, Orb, Fp, Hud };
 
 // One toggle row in the overlay menu.
 struct MenuItem {
@@ -23,11 +23,14 @@ struct MenuItem {
 };
 
 // Last decision + world context, published by the hook layer each step and
-// read by the HUD. Strings are borrowed from Decision::reason (static).
+// read by the HUD. Strings are borrowed from Decision (static).
 struct HudSnapshot {
 	Mode mode = Mode::Wave;
 	bool holding = false;
 	const char* reason = "";
+	const char* state = "pass";
+	float slope = 0.f;  // wave line slope from the search (0 in other modes)
+	int cps = 0;        // FP target rate actually in effect (0 in other modes)
 	bool orb_present = false;
 	int orb_tta = -2;   // meaningless unless orb_present
 	bool orb_ring = false;

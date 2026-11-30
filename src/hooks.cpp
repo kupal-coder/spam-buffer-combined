@@ -27,6 +27,9 @@ sb::Cfg load_cfg() {
 	c.orb_enabled = mod->getSettingValue<bool>("orb-enabled");
 	c.orb_delay = static_cast<int>(mod->getSettingValue<int64_t>("orb-delay"));
 	c.orb_lookahead = static_cast<int>(mod->getSettingValue<int64_t>("orb-lookahead"));
+	c.fp_enabled = mod->getSettingValue<bool>("fp-enabled");
+	c.fp_cps = static_cast<int>(mod->getSettingValue<int64_t>("fp-cps"));
+	c.fp_slower_cps = static_cast<int>(mod->getSettingValue<int64_t>("fp-slower-cps"));
 	c.hud_enabled = mod->getSettingValue<bool>("hud-enabled");
 	return c;
 }
@@ -96,26 +99,29 @@ class $modify(SBCombinedBase, PlayLayer) {
 		if (!p1) {
 			return;
 		}
+		const sb::Cfg cfg = load_cfg();
 		if (p1->m_isDead) {
 			step_counter() = 0;
 			lane().reset();
 			corridor_estimate() = p1->getPositionY();
 			return;
 		}
-		// The lane only decides in wave (dart) and ship; stay silent elsewhere.
+		// The lane decides in wave (dart), ship, and FP mode; stay silent
+		// elsewhere unless FP is enabled, which runs in every game mode.
 		const bool is_wave = p1->m_isDart;
 		const bool is_ship = p1->m_isShip;
-		if (!is_wave && !is_ship) {
+		if (!cfg.fp_enabled && !is_wave && !is_ship) {
 			return;
 		}
 		const bool first_step = step_counter() == 0;
 		++step_counter();
 
-		const sb::Cfg cfg = load_cfg();
 		sb::View view;
-		view.mode = is_wave ? sb::Mode::Wave : sb::Mode::Ship;
+		view.mode = cfg.fp_enabled ? sb::Mode::Fp : (is_wave ? sb::Mode::Wave : sb::Mode::Ship);
 		view.player_y = p1->getPositionY();
 		view.vy = static_cast<float>(p1->m_yVelocity);
+		view.wave_rate = std::fabs(view.vy);
+		view.frame_time = dt;
 		view.on_ground = p1->m_isOnGround;
 		float& corr = corridor_estimate();
 		if (first_step) {
@@ -157,6 +163,14 @@ class $modify(SBCombinedBase, PlayLayer) {
 		snap.mode = view.mode;
 		snap.holding = d.hold;
 		snap.reason = d.reason;
+		snap.state = d.state;
+		snap.slope = d.slope;
+		snap.cps = view.mode == sb::Mode::Fp
+			             ? (std::fabs(view.player_y - view.corridor_center)
+				                    > static_cast<float>(cfg.wave_look) * 0.5f && cfg.fp_slower_cps > 0
+				                ? cfg.fp_slower_cps
+				                : cfg.fp_cps)
+			             : 0;
 		if (!view.orbs.empty()) {
 			snap.orb_present = true;
 			snap.orb_tta = view.orbs.front().tta;

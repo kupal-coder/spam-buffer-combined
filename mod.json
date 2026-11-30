@@ -6,19 +6,22 @@
 	},
 	"id": "c5least.spam-buffer-combined",
 	"name": "Spam Buffer Combined",
-	"version": "v0.1.0-alpha",
+	"version": "v2.0.0",
 	"developer": "percjue",
-	"description": "Combined Wave-spam + Ship stabilization with Orb buffering and rescue in one input lane",
+	"description": "Search-based Wave-spam + Ship stabilization with Orb buffering and rescue in one input lane; Frame Perfect runs as its own mode",
 	"settings": {
 		"wave-enabled": { "type": "bool", "default": true, "name": "Wave spam", "description": "Straight-line spam: keeps the line" },
 		"wave-delay": { "type": "int", "default": 0, "min": 0, "max": 10, "name": "Wave delay" },
-		"wave-look": { "type": "int", "default": 2, "min": 0, "max": 8, "name": "Wave lookahead" },
+		"wave-look": { "type": "int", "default": 2, "min": 0, "max": 8, "name": "Wave lookahead", "description": "Corridor tolerance; also scales the search depth" },
 		"ship-enabled": { "type": "bool", "default": true, "name": "Ship stabilize" },
 		"ship-delay": { "type": "int", "default": 2, "min": 0, "max": 12, "name": "Ship delay" },
 		"ship-look": { "type": "int", "default": 3, "min": 0, "max": 8, "name": "Ship lookahead" },
 		"orb-enabled": { "type": "bool", "default": true, "name": "Orb buffer + rescue" },
 		"orb-delay": { "type": "int", "default": 0, "min": 0, "max": 10, "name": "Orb delay" },
 		"orb-lookahead": { "type": "int", "default": 4, "min": 0, "max": 10, "name": "Orb lookahead" },
+		"fp-enabled": { "type": "bool", "default": false, "name": "Frame perfect (FP) mode", "description": "Buffers early clicks & rescues missed orbs; replaces the wave/ship lane while on" },
+		"fp-cps": { "type": "int", "default": 8, "min": 1, "max": 30, "name": "FP clicks/sec" },
+		"fp-slower-cps": { "type": "int", "default": 0, "min": 0, "max": 30, "name": "FP slower cps off-line", "description": "0 = follow FP clicks/sec" },
 		"hud-enabled": { "type": "bool", "default": true, "name": "HUD" }
 	}
 }
