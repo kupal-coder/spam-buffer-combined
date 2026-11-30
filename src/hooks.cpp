@@ -1,9 +1,11 @@
 // Geode hook layer: adapts Geometry Dash state into sb::View, applies
-// sb::Decision as real clicks. Requires the Geode SDK to compile
-// (not built by the off-platform test target).
+// sb::Decision as real clicks. Requires the Geode SDK to compile (not built
+// by the off-platform test target).
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/binding/PlayLayer.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 #include "engine.hpp"
@@ -51,17 +53,61 @@ float& corridor_estimate() {
 constexpr float kDriftV = 0.5f;
 constexpr float kEmaWeight = 0.1f;
 
+bool is_ring_type(GameObjectType type) {
+	switch (type) {
+		case GameObjectType::YellowJumpRing:
+		case GameObjectType::PinkJumpRing:
+		case GameObjectType::GravityRing:
+		case GameObjectType::GreenRing:
+		case GameObjectType::DropRing:
+		case GameObjectType::RedJumpRing:
+		case GameObjectType::CustomRing:
+		case GameObjectType::DashRing:
+		case GameObjectType::GravityDashRing:
+			return true;
+		default:
+			return false;
+	}
+}
+
+bool is_orb_type(GameObjectType type) {
+	switch (type) {
+		case GameObjectType::YellowJumpPad:
+		case GameObjectType::PinkJumpPad:
+		case GameObjectType::GravityPad:
+		case GameObjectType::RedJumpPad:
+		case GameObjectType::SpiderPad:
+			return true;
+		default:
+			return is_ring_type(type);
+	}
+}
+
 } // namespace
 
-// Combined lane runs once per physics step from the shared base layer.
+// Per-physics-step hook: GJBaseGameLayer::step is the physics tick.
+// (postUpdate is inline in 2.2091 bindings and cannot be hooked.)
 class $modify(SBCombinedBase, GJBaseGameLayer) {
-	void postUpdate(float dt) {
-		SBCombinedBase::postUpdate(dt);
+	void step(float dt) {
+		GJBaseGameLayer::step(dt);
 
-		if (m_gameState.m_isDead) {
+		if (!geode::cast::typeinfo_cast<PlayLayer*>(this)) {
+			return;
+		}
+		PlayerObject* p1 = m_player1;
+		if (!p1) {
+			return;
+		}
+		if (p1->m_isDead) {
 			step_counter() = 0;
 			lane().reset();
-			corridor_estimate() = m_player1->getPositionY();
+			corridor_estimate() = p1->getPositionY();
+			return;
+		}
+		// The lane only decides in wave (dart) and ship; stay silent elsewhere.
+		const bool is_wave = p1->m_isDart;
+		const bool is_ship = p1->m_isShip;
+		if (!is_wave && !is_ship) {
 			return;
 		}
 		const bool first_step = step_counter() == 0;
@@ -69,10 +115,9 @@ class $modify(SBCombinedBase, GJBaseGameLayer) {
 
 		const sb::Cfg cfg = load_cfg();
 		sb::View view;
-		PlayerObject* p1 = m_player1;
-		view.mode = m_gameState.m_currentMode == GJGameMode::Wave ? sb::Mode::Wave : sb::Mode::Ship;
+		view.mode = is_wave ? sb::Mode::Wave : sb::Mode::Ship;
 		view.player_y = p1->getPositionY();
-		view.vy = p1->m_yVelocity;
+		view.vy = static_cast<float>(p1->m_yVelocity);
 		view.on_ground = p1->m_isOnGround;
 		float& corr = corridor_estimate();
 		if (first_step) {
@@ -83,16 +128,17 @@ class $modify(SBCombinedBase, GJBaseGameLayer) {
 		view.corridor_center = corr;
 
 		// Nearest unactivated orb/pad becomes the single candidate; tta is
-		// approximated from x distance over x speed. The pure core owns all
-		// decisions from here. Skipped entirely when orb buffering is off.
+		// approximated from x distance over player speed. The pure core owns
+		// all decisions from here. Skipped when orb buffering is off.
 		GameObject* nearest = nullptr;
 		float best_dx = 1e9f;
 		if (cfg.orb_enabled) {
+			const float px = p1->getPositionX();
 			for (auto* obj : CCArrayExt<GameObject*>(m_objects)) {
-				if (obj->m_hasBeenActivated || !obj->m_isOrbLike) {
+				if (obj->m_isActivated || !is_orb_type(obj->m_objectType)) {
 					continue;
 				}
-				const float dx = obj->getPositionX() - p1->getPositionX();
+				const float dx = obj->getPositionX() - px;
 				if (dx >= 0.f && dx < best_dx) {
 					best_dx = dx;
 					nearest = obj;
@@ -102,8 +148,8 @@ class $modify(SBCombinedBase, GJBaseGameLayer) {
 		if (nearest) {
 			sb::Orb orb;
 			orb.dy = nearest->getPositionY() - p1->getPositionY();
-			orb.tta = static_cast<int>(best_dx / std::max(1.f, m_gameState.m_playerSpeedX));
-			orb.ring = nearest->m_isRing;
+			orb.tta = static_cast<int>(best_dx / std::max(1.f, p1->m_playerSpeed));
+			orb.ring = is_ring_type(nearest->m_objectType);
 			view.orbs.push_back(orb);
 		}
 
@@ -126,9 +172,10 @@ class $modify(SBCombinedBase, GJBaseGameLayer) {
 		if (d.reason == std::string_view("idle")) {
 			return;
 		}
-		if (d.hold != p1->m_isHolding) {
+		const bool holding = p1->buttonDown(PlayerButton::Jump);
+		if (d.hold != holding) {
 			if (d.hold) {
-				p1->pressButton(PlayerButton::Jump);
+				p1->pushButton(PlayerButton::Jump);
 			} else {
 				p1->releaseButton(PlayerButton::Jump);
 			}

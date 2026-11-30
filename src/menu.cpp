@@ -4,6 +4,7 @@
 // by the off-platform test targets).
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 
 #include <string>
 #include <vector>
@@ -49,6 +50,20 @@ public:
 		return nullptr;
 	}
 
+	void refresh() {
+		if (!m_status) {
+			return;
+		}
+		std::string text;
+		for (const std::string& line : sb::hud_lines(sb::hud_snapshot(), current_cfg())) {
+			if (!text.empty()) {
+				text += "\n";
+			}
+			text += line;
+		}
+		m_status->setString(text.c_str());
+	}
+
 protected:
 	bool init() override {
 		if (!cocos2d::CCLayer::init()) {
@@ -88,20 +103,6 @@ private:
 		this->refresh();
 	}
 
-	void refresh() {
-		if (!m_status) {
-			return;
-		}
-		std::string text;
-		for (const std::string& line : sb::hud_lines(sb::hud_snapshot(), current_cfg())) {
-			if (!text.empty()) {
-				text += "\n";
-			}
-			text += line;
-		}
-		m_status->setString(text.c_str());
-	}
-
 	void on_toggle(cocos2d::CCObject* sender) {
 		const auto id = static_cast<sb::ToggleId>(static_cast<int>(sender->getTag()));
 		auto* mod = Mod::get();
@@ -124,9 +125,10 @@ SBMenuLayer* find_hud_layer(cocos2d::CCScene* scene) {
 
 // Menu lifecycle: attach to the running scene while hud-enabled is on,
 // detach when off, refresh the status text each physics step.
+// (postUpdate is inline in 2.2091 bindings and cannot be hooked.)
 class $modify(SBMenuBase, GJBaseGameLayer) {
-	void postUpdate(float dt) {
-		SBMenuBase::postUpdate(dt);
+	void step(float dt) {
+		GJBaseGameLayer::step(dt);
 
 		auto* scene = cocos2d::CCScene::get();
 		if (!scene) {
